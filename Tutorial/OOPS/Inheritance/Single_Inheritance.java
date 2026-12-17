@@ -1,56 +1,90 @@
 package OOPS.Inheritance;
 
-// Parent (super) class: it contains the common calculator data and operations.
+/*
+ * Parent Class / Superclass:
+ *
+ * Calculator is the parent class.
+ * It contains common properties and methods that can be inherited
+ * by its child classes.
+ */
 class Calculator {
 
-    // 'protected' lets child classes access this inherited field directly.
+    /*
+     * Protected Variable:
+     * The 'protected' access modifier allows access within the same
+     * package and through inheritance in subclasses (subject to Java
+     * protected access rules).
+     */
     protected int x = 999;
 
-    // These methods are inherited by any class that extends Calculator.
+    // Method defined in the parent class.
     void add(int a, int b) {
         System.out.println(a + b);
     }
 
+    // Another method defined in the parent class.
     void subtract(int a, int b) {
-
         System.out.println(a - b);
     }
 }
 
-// AdvancedCalculator is the child (sub) class.
-// 'extends Calculator' creates single inheritance: one child inherits from one
-// parent.
+/*
+ * Child Class / Subclass:
+ *
+ * AdvancedCalculator inherits the Calculator class using 'extends'.
+ *
+ * Single Inheritance:
+ * When one child class inherits directly from one parent class,
+ * it is called single inheritance.
+ *
+ * AdvancedCalculator automatically gets access to the accessible
+ * properties and methods of Calculator.
+ */
 class AdvancedCalculator extends Calculator {
-    // This is an additional feature defined only in the child class.
-    void multiply(int a, int b) {
 
+    // Method specific to the child class.
+    void multiply(int a, int b) {
         System.out.println(a * b);
     }
 
+    // Another method specific to the child class.
     void divide(int a, int b) {
-
         System.out.println((float) a / b);
     }
 }
 
-// The program starts here and demonstrates how inherited members are used.
 public class Single_Inheritance {
-    public static void main(String[] args) {
-        // A Calculator object can use the methods declared in Calculator.
-        Calculator calc = new Calculator();
-        calc.subtract(20, 5);
 
-        // An AdvancedCalculator object has its own methods and inherits Calculator's
-        // members.
+    public static void main(String[] args) {
+
+        /*
+         * Creating a Parent Class Object:
+         *
+         * This object can access the methods defined in Calculator.
+         * It cannot directly access methods specific to AdvancedCalculator.
+         */
+        Calculator calc = new Calculator();
+
+        calc.subtract(20, 5); // Output: 15
+
+        /*
+         * Creating a Child Class Object:
+         *
+         * AdvancedCalculator inherits from Calculator.
+         * Therefore, its object can access:
+         *
+         * 1. Inherited members from Calculator.
+         * 2. Its own members defined inside AdvancedCalculator.
+         */
         AdvancedCalculator calc2 = new AdvancedCalculator();
 
-        // x belongs to Calculator, but calc2 can access it because it inherited the
-        // field.
-        System.out.println(calc2.x);
+        // Accessing the protected variable inherited from Calculator.
+        System.out.println(calc2.x); // Output: 999
 
-        // add() is inherited from Calculator; divide() belongs to AdvancedCalculator.
+        // Calling the inherited method from the parent class.
+        calc2.add(10, 20); // Output: 30
 
-        calc2.add(10, 20);
-        calc2.divide(10, 9);
+        // Calling the method defined in the child class.
+        calc2.divide(10, 9); // Output: 1.1111112
     }
 }

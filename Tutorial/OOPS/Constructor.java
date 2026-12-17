@@ -1,20 +1,31 @@
 package OOPS;
 
 /*
- * A constructor initializes an object at the moment the object is created.
+ * Constructor:
+ * A constructor is a special member of a class that is automatically
+ * called when an object is created.
  *
- * Rules to remember:
- * 1. Its name must be exactly the same as its class name.
- * 2. It has no return type--not even "void".
- * 3. It runs automatically when the new keyword creates an object.
- * 4. Constructors can receive parameters and can be overloaded.
- * 5. Constructors are not inherited or overridden like ordinary methods.
+ * Purpose:
+ * - Initialize instance variables.
+ * - Set the initial state of an object.
+ *
+ * Rules:
+ * - Constructor name must be the same as the class name.
+ * - A constructor does not have a return type, not even void.
+ * - It is invoked automatically when an object is created using 'new'.
  */
+
 class Car {
+
     int speed;
 
-    // This is a no-argument (no-arg) constructor.
-    // It supplies a default value whenever a Car is created with: new Car().
+    /*
+     * No-Argument Constructor:
+     * A constructor that does not accept any parameters.
+     *
+     * It initializes the speed variable to 200 whenever
+     * a new Car object is created.
+     */
     public Car() {
         speed = 200;
     }
@@ -24,11 +35,16 @@ class Bike {
 
     int speed;
 
-    // This is a parameterized constructor. The caller supplies the initial
-    // speed, for example: new Bike(100).
+    /*
+     * Parameterized Constructor:
+     * A constructor that accepts parameters to initialize
+     * an object's instance variables.
+     *
+     * 'this.speed' refers to the instance variable of the current object.
+     * 'speed' refers to the constructor parameter.
+     */
     public Bike(int speed) {
-        // "this.speed" is the instance variable belonging to this Bike object.
-        // "speed" is the parameter. "this" removes the naming ambiguity.
+
         this.speed = speed;
     }
 }
@@ -37,15 +53,24 @@ public class Constructor {
 
     public static void main(String[] args) {
 
-        // new allocates memory for an object, then immediately invokes Car().
+        /*
+         * Object Creation:
+         * The Car() constructor is automatically invoked.
+         * It initializes car.speed to 200.
+         */
         Car car = new Car();
 
-        // The value 100 is passed into Bike(int speed) during object creation.
+        /*
+         * Object Creation:
+         * The Bike(int speed) constructor is automatically invoked.
+         * The argument 100 is passed to the constructor.
+         * It initializes bike.speed to 100.
+         */
         Bike bike = new Bike(100);
 
-        // Each object has its own instance variable value.
-        System.out.println(car.speed);
-        System.out.println(bike.speed);
+        // Accessing the initialized instance variables.
+        System.out.println(car.speed); // Output: 200
+        System.out.println(bike.speed); // Output: 100
 
     }
 }
