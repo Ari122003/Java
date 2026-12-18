@@ -1,27 +1,29 @@
 package OOPS.Polymorphism;
 
-// Method overloading means defining multiple methods with the same name but
-// different parameter lists. The compiler selects the matching overload at
-// compile time based on the arguments supplied.
 class Calculator {
 
-    // Overload 1: accepts exactly two int values.
+    // Method Overloading:
+    // Same method name (sum), but different parameter types.
     int sum(int a, int b) {
         return a + b;
     }
 
-    // Overload 2: accepts exactly two double values.
-    // Its parameter types differ from the first overload.
+    // Same method name, but accepts double parameters instead of int.
+    // The compiler distinguishes this method based on parameter types.
     double sum(double a, double b) {
         return a + b;
     }
 
-    // Overload 3: accepts any number of int values through varargs.
+    // Same method name, but accepts a variable number of int arguments.
+    // Varargs (...) allows us to pass any number of integer arguments.
     int sum(int... a) {
+
         int total = 0;
+
         for (int i : a) {
             total += i;
         }
+
         return total;
     }
 
@@ -33,14 +35,14 @@ public class Method_Overloading {
 
         Calculator calc = new Calculator();
 
-        // Two int arguments select sum(int, int).
+        // Calls sum(int, int) because both arguments are integers.
         System.out.println(calc.sum(5, 7));
 
-        // Two double arguments select sum(double, double).
+        // Calls sum(double, double) because both arguments are doubles.
         System.out.println(calc.sum(5.2, 7.1));
 
-        // More than two int arguments select the variable-length overload.
+        // Calls sum(int...) because we are passing four integer arguments.
         System.out.println(calc.sum(5, 7, 9, 11));
-    }
 
+    }
 }
