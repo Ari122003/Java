@@ -3,23 +3,18 @@ package Referance_Variables;
 public class Array {
     public static void main(String[] args) {
 
-        // arr is a reference variable: it stores the reference to an int array,
-        // rather than storing all five integer values directly.
-        int [] arr = new int [5];
-        // new int[5] creates an array object with five elements (indexes 0 to 4).
-        // Conceptually, memory looks like this:
-        //
-        // Stack (main method)             Heap (array object)
-        // +-----------+                   +-------------------+
-        // | arr -------|-----------------> | [0, 0, 0, 0, 0]  |
-        // +-----------+                   +-------------------+
-        // arr stores a reference to the heap object; it does not store the array itself.
+        // An array is a reference type in Java because it is created
+        // in heap memory, and the variable stores its reference.
+        int[] arr = new int[5];
 
-        // The reference arr is used to access and change the element at index 0.
+        // 'arr' is a reference variable that holds the reference
+        // to the integer array object in heap memory.
+
+        // Accessing the array elements using the reference variable.
         arr[0] = 5;
-        // After this assignment, the heap array is conceptually: [5, 0, 0, 0, 0].
 
-        // Unassigned int elements automatically contain 0, so arr[1] prints 0.
+        // Uninitialized int array elements get the default value 0.
+        // Therefore, arr[1] prints 0.
         System.out.println(arr[1]);
     }
 }

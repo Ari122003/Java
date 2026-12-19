@@ -18,10 +18,11 @@ class Eagle extends Bird {
     //
     // @Override
     // public void transportaion() {
-    //     System.out.println("Eagle flying fast");
+    // System.out.println("Eagle flying fast");
     // }
     //
-    // Java will give a compile-time error because final methods cannot be overridden.
+    // Java will give a compile-time error because final methods cannot be
+    // overridden.
     // final methods protect the original behavior from being changed in subclasses.
 }
 
@@ -32,7 +33,8 @@ public class Final_Methods {
         // This is valid because Eagle IS-A Bird.
         Bird b = new Eagle();
 
-        // Even though the actual object is an Eagle, the method call uses the final method
+        // Even though the actual object is an Eagle, the method call uses the final
+        // method
         // defined in Bird. The compiler and JVM do not allow a different override.
         // So the output is still: Flying bird
         b.transportaion();
