@@ -1,0 +1,677 @@
+JAVA MEMORY MANAGEMENT Detailed Notes with Java Examples
+=================================
+
+1. Introduction
+
+Java memory management is the process of allocating memory to program
+data and reclaiming memory that is no longer needed. The Java Virtual
+Machine (JVM) manages memory allocation and garbage collection, so
+programmers usually do not manually free objects as they would in
+languages such as C or C++.
+
+The uploaded notes introduce two important runtime memory areas:
+
+1.  Stack memory
+2.  Heap memory
+
+They also discuss references, garbage collection, heap generations,
+Metaspace, and different garbage collectors.
+
+Important distinction: - A local primitive variable is typically stored
+in a method’s stack frame. - A local reference variable is typically
+stored in a stack frame, while the object it refers to is allocated on
+the heap. - Object fields (including primitive fields) are stored as
+part of their containing object on the heap. - Static fields belong to
+the class/runtime data, not to an individual object. The JVM
+specification does not require every implementation to use one exact
+physical layout; these are the standard conceptual model used for
+learning.
+
+2. Stack Memory
+
+The Java stack is associated with method execution. Each thread has its
+own Java stack. When a method is called, the JVM creates a stack frame
+for that method. The frame holds information such as local variables,
+intermediate computations, and method-call bookkeeping.
+
+When the method returns, its frame is removed. This follows Last In,
+First Out (LIFO): the most recently created frame is removed first.
+
+Example:
+
+    public class StackExample {
+        static void calculate() {
+            int number = 10;
+            double price = 25.5;
+            System.out.println(number + price);
+        }
+
+        public static void main(String[] args) {
+            int value = 5;
+            calculate();
+            System.out.println(value);
+        }
+    }
+
+Conceptual execution: 1. main() starts, so a stack frame for main() is
+created. 2. value is a local variable in main()’s frame. 3. calculate()
+is called, so another frame is created above main()’s frame. 4. number
+and price are local variables in calculate()’s frame. 5. calculate()
+returns; its frame is removed. 6. main() continues and eventually
+returns; its frame is removed.
+
+The local variables are only in scope where the language permits them to
+be used. A variable going out of scope does not mean that a heap object
+is immediately destroyed; it means that this particular local variable
+is no longer available. The garbage collector later determines whether
+an object can still be reached.
+
+Stack overflow
+
+A thread’s stack has a finite size. Excessive recursion or very deep
+method calls can exhaust it and cause StackOverflowError.
+
+Example:
+
+    public class StackOverflowExample {
+        static void repeat() {
+            repeat(); // No terminating condition
+        }
+
+        public static void main(String[] args) {
+            repeat();
+        }
+    }
+
+This method calls itself indefinitely. Each call needs another stack
+frame, so eventually the thread runs out of stack space.
+
+A stack overflow is different from heap exhaustion: -
+StackOverflowError: a thread needs more stack space than is available. -
+OutOfMemoryError: the JVM cannot allocate required memory (for example,
+because the heap or another memory area is exhausted).
+
+3. Heap Memory
+
+The heap is the runtime area from which objects and arrays are
+allocated. Unlike a Java stack, the heap is shared by threads in the
+JVM. Objects can remain alive after the method that created them has
+returned, provided they are still reachable.
+
+Example:
+
+    class Person {
+        String name;
+    }
+
+    public class HeapExample {
+        public static void main(String[] args) {
+            Person person = new Person();
+            person.name = "Riya";
+        }
+    }
+
+Conceptual memory: - The local variable person is a reference held in
+main()’s stack frame. - new Person() creates a Person object on the
+heap. - person refers to that heap object. - The name field is part of
+the Person object. The String value is represented by a String object
+(and, for a literal, may be shared through the string pool).
+
+When main() ends, its local reference is no longer available. If no
+other reachable reference points to the Person object, that object
+becomes eligible for garbage collection. Eligibility does not mean that
+collection happens immediately.
+
+4. A Method-Call Example: Stack References and Heap Objects
+
+Consider:
+
+    class Person {
+        String name;
+
+        Person(String name) {
+            this.name = name;
+        }
+    }
+
+    public class MemoryFlow {
+        static void test(Person input) {
+            Person second = input;
+            String text = "Java";
+            String anotherText = new String("Java");
+        }
+
+        public static void main(String[] args) {
+            int count = 10;
+            Person first = new Person("Asha");
+            test(first);
+        }
+    }
+
+Explanation: 1. main() has a stack frame containing count and the local
+reference first. 2. new Person(“Asha”) creates a Person object on the
+heap. 3. first refers to that object. 4. Calling test(first) creates a
+new stack frame. Its parameter input refers to the same Person object as
+first. 5. second = input copies the reference value; it does not create
+another Person object. 6. The literal “Java” uses the String pool. 7.
+new String(“Java”) explicitly creates a distinct String object. It may
+contain the same characters as the pooled string, but it is a separate
+object. 8. When test() returns, its stack frame and local references
+input, second, text, and anotherText go out of scope. 9. The Person
+object remains reachable through first in main(), so it is not eligible
+for collection at that point. 10. When main() finishes, if no other
+reachable reference exists, the Person object may become eligible for
+collection.
+
+String pool note: String literals are interned by Java and can share
+pooled String instances. Do not assume every String expression creates a
+new object. The explicit expression new String(“Java”) creates a
+separate String object.
+
+5. References and Object Reachability
+
+A reference is a value that allows code to access an object. The
+uploaded notes introduce strong, weak, and soft references. These
+reference strengths affect whether the garbage collector may reclaim an
+object.
+
+5.1 Strong reference ~~~~~~~~~~~~~~~~~~~~
+
+An ordinary reference is strong. An object reachable through a strong
+reference from a GC root is kept alive.
+
+Example:
+
+    Person person = new Person("Asha");
+
+As long as person is a live strong reference (and the object remains
+reachable through it), the object is not eligible for garbage
+collection.
+
+Setting a reference to null removes that particular path:
+
+    person = null;
+
+This does not guarantee that the object is collected. Another reference
+may still point to it.
+
+5.2 Weak reference ~~~~~~~~~~~~~~~~~~
+
+A WeakReference does not keep its referent alive. If an object is
+reachable only through weak references, the garbage collector may clear
+those references and reclaim the object during garbage collection.
+
+Example:
+
+    import java.lang.ref.WeakReference;
+
+    class Person {
+        String name;
+
+        Person(String name) {
+            this.name = name;
+        }
+    }
+
+    public class WeakReferenceExample {
+        public static void main(String[] args) {
+            Person person = new Person("Asha");
+            WeakReference<Person> weak =
+                    new WeakReference<>(person);
+
+            person = null; // Remove the strong reference
+
+            // The referent may be cleared by the garbage collector.
+            Person value = weak.get();
+
+            if (value != null) {
+                System.out.println(value.name);
+            } else {
+                System.out.println("Object is no longer available");
+            }
+        }
+    }
+
+The output is not deterministic. The object may or may not have been
+collected by the time weak.get() is called. Never write program logic
+that depends on garbage collection happening at a particular moment.
+
+5.3 Soft reference ~~~~~~~~~~~~~~~~~~
+
+A SoftReference is designed for memory-sensitive caches. The JVM may
+clear soft references when it determines that more heap memory is
+needed. This is not a promise that an object will remain until the heap
+is nearly full, nor is collection timing guaranteed.
+
+Example:
+
+    import java.lang.ref.SoftReference;
+
+    class ImageData {
+        // Represents data for an image
+    }
+
+    public class SoftReferenceExample {
+        public static void main(String[] args) {
+            ImageData image = new ImageData();
+            SoftReference<ImageData> cache =
+                    new SoftReference<>(image);
+
+            image = null;
+
+            ImageData cachedImage = cache.get();
+
+            if (cachedImage != null) {
+                System.out.println("Cached object is available");
+            } else {
+                System.out.println("Cached object was reclaimed");
+            }
+        }
+    }
+
+Soft references are sometimes used for memory-sensitive caching, but
+modern cache implementations often use explicit size limits and eviction
+policies.
+
+Reference comparison: - Strong: keeps an object strongly reachable. -
+Soft: may be cleared under memory pressure. - Weak: does not keep an
+otherwise unreachable object alive. - Phantom: used with ReferenceQueue
+for post-mortem cleanup coordination; get() does not return the
+referent. Phantom references are not covered in the uploaded notes, but
+are another Java reference type.
+
+6. Garbage Collection (GC)
+
+Garbage collection is the JVM’s automatic process for reclaiming heap
+memory occupied by objects that are no longer reachable.
+
+The JVM identifies objects reachable from GC roots. Typical roots
+include active thread stacks, live thread objects, and certain
+JVM-managed references. An object that cannot be reached from any GC
+root through strong-reference paths is generally eligible for
+collection.
+
+Example:
+
+    class Book {
+        String title;
+    }
+
+    public class GarbageCollectionExample {
+        public static void main(String[] args) {
+            Book book = new Book();
+            book.title = "Java Basics";
+
+            book = null;
+            // The Book object may now be eligible for GC,
+            // assuming no other reachable reference points to it.
+        }
+    }
+
+Important points: - The programmer does not normally destroy Java
+objects manually. - Becoming eligible for GC does not mean immediate
+deletion. - The JVM decides when and how to perform collection. -
+System.gc() is only a request/suggestion to the JVM. It does not
+guarantee that garbage collection will run. - Garbage collection manages
+memory, but it does not automatically close external resources such as
+files, sockets, or database connections. Use try-with-resources for
+AutoCloseable resources.
+
+Example of try-with-resources:
+
+    import java.io.BufferedReader;
+    import java.io.FileReader;
+    import java.io.IOException;
+
+    public class ResourceExample {
+        public static void main(String[] args) throws IOException {
+            try (BufferedReader reader =
+                    new BufferedReader(new FileReader("data.txt"))) {
+                System.out.println(reader.readLine());
+            }
+        }
+    }
+
+The reader is closed automatically when the try block ends.
+
+7. Mark-and-Sweep Algorithm
+
+The uploaded notes describe Mark-and-Sweep as a basic garbage-collection
+concept.
+
+Conceptual stages: 1. Mark: start from GC roots and identify reachable
+objects. 2. Sweep: reclaim memory occupied by objects that were not
+marked as reachable.
+
+For example, suppose the heap contains objects A, B, C, and D: - A and B
+can be reached from GC roots. - C and D cannot be reached. - The marking
+stage identifies A and B as live. - The sweep stage reclaims the space
+used by C and D.
+
+This is a conceptual explanation. Real JVM collectors use different
+algorithms and optimizations; they are not all simple implementations of
+one textbook Mark-and-Sweep pass.
+
+Mark-and-compact ~~~~~~~~~~~~~~~~
+
+The notes also introduce Mark-and-Sweep with compaction: 1. Identify
+live objects. 2. Reclaim unreachable objects. 3. Move or compact
+surviving objects so that they occupy a more continuous region of
+memory.
+
+Compaction can reduce fragmentation and make it easier to allocate
+larger contiguous regions. Moving objects requires the JVM to update
+references appropriately.
+
+8. Heap Generations
+
+The uploaded notes describe a generational heap model:
+
+-   Young Generation
+-   Old Generation
+-   Metaspace (shown separately as non-heap memory)
+
+In traditional generational collectors, objects are initially allocated
+in the young generation. Objects that survive repeated young-generation
+collections may be promoted to the old generation.
+
+8.1 Young Generation ~~~~~~~~~~~~~~~~~~~~
+
+The traditional young generation is divided into: - Eden - Survivor
+space S0 - Survivor space S1
+
+Object-allocation flow: 1. A newly allocated object is commonly placed
+in Eden in a traditional generational collector. 2. When Eden fills or
+collection is otherwise triggered, a young-generation (often called
+minor) collection occurs. 3. The collector identifies live objects. 4.
+Unreachable objects are reclaimed. 5. Surviving objects are copied to a
+survivor space. 6. The survivor spaces are used alternately in
+copying-style collectors. 7. The age of surviving objects is tracked. 8.
+Objects that meet the collector’s promotion criteria may move to the old
+generation.
+
+The exact allocation and promotion policy depends on the collector and
+JVM configuration. Not every Java garbage collector uses this exact
+layout.
+
+Illustrative example:
+
+    // Conceptual example only; object placement is controlled by the JVM.
+    Person p1 = new Person("A");
+    Person p2 = new Person("B");
+    Person p3 = new Person("C");
+
+Assume p1 and p3 remain reachable, while p2 becomes unreachable. During
+a young-generation collection: - p2’s memory can be reclaimed. - p1 and
+p3 may be copied to a survivor space. - If they survive more
+collections, they may eventually be promoted.
+
+The uploaded notes use objects O1, O2, O3, etc. to illustrate this
+sequence: objects begin in Eden; live objects move through survivor
+spaces with an increasing age; objects that reach a configured age
+threshold may be promoted to the old generation.
+
+8.2 Old Generation ~~~~~~~~~~~~~~~~~~
+
+The old generation traditionally stores objects that have survived
+enough young-generation collections to be promoted. It may also receive
+certain large allocations directly, depending on the collector.
+
+Collections involving the old generation are often called major
+collections in introductory material. Terminology varies across JVMs and
+collectors: “major GC” and “full GC” are not universally
+interchangeable, and a full GC may involve more than just the old
+generation.
+
+Old-generation collections are often less frequent than young
+collections, but their cost and frequency depend on the workload and
+collector.
+
+9. Metaspace and PermGen
+
+The uploaded notes describe Metaspace as non-heap memory and mention
+that before Java 8, PermGen was used.
+
+PermGen (Permanent Generation) existed in older HotSpot JVM versions and
+was removed in Java 8. Metaspace replaced it.
+
+Metaspace stores class-related metadata, such as information needed by
+the JVM to represent loaded classes. It is allocated from native memory
+rather than being part of the Java object heap. Its capacity can grow,
+subject to available native memory and configured limits.
+
+Important correction to the handwritten notes: - Metaspace is not simply
+a place where all class variables and constants are stored. - Static
+fields and runtime constants have JVM-version- and implementation-
+dependent storage details. Do not memorize the oversimplified statement
+that all static variables and constants live in Metaspace. - Metaspace
+primarily concerns class metadata.
+
+A class-loader leak or repeatedly loading classes without releasing
+their class loaders can cause Metaspace usage to grow and may eventually
+cause OutOfMemoryError: Metaspace.
+
+10. Garbage Collector Types Mentioned in the Notes
+
+The notes list Serial GC, Parallel GC, Concurrent Mark-Sweep (CMS), and
+G1. These are important historical and conceptual collector families,
+but their availability changes across Java versions.
+
+10.1 Serial GC ~~~~~~~~~~~~~~
+
+-   Uses a single thread for garbage collection work.
+-   It can be suitable for small heaps or applications where simplicity
+    and low overhead matter.
+-   During collection, application threads are paused (stop-the-world
+    pause).
+-   It may be slower for larger heaps or workloads that benefit from
+    parallel collection.
+
+10.2 Parallel GC ~~~~~~~~~~~~~~~
+
+-   Uses multiple threads for garbage-collection work.
+-   It can perform collection faster by using multiple CPU cores.
+-   Collection still includes stop-the-world pauses.
+-   It is often described as a throughput-oriented collector: it aims to
+    complete application work efficiently overall, even if pauses occur.
+
+10.3 Concurrent Mark-Sweep (CMS) ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+-   CMS was designed to do much of its old-generation collection
+    concurrently with application threads to reduce pause times.
+-   It could still require stop-the-world phases.
+-   The traditional CMS collector did not compact the old generation
+    during its normal concurrent collection cycle, which could lead to
+    fragmentation.
+-   CMS was deprecated in JDK 9 and removed in JDK 14. It is therefore a
+    historical collector, not a choice for current modern JDK
+    deployments.
+
+10.4 G1 (Garbage-First) GC ~~~~~~~~~~~~~~~~~~~~~~~~~
+
+-   G1 divides the heap into regions rather than relying only on one
+    contiguous young/old layout.
+-   It is designed to balance throughput and predictable pause-time
+    goals.
+-   It performs work concurrently where possible and may
+    compact/reorganize memory.
+-   It is a common default collector in modern HotSpot JDK releases,
+    though the actual default depends on the JDK build and
+    configuration.
+
+Version note: The handwritten notes’ statement that “Java 8 currently
+uses Parallel GC” should not be treated as a universal rule. Defaults
+depend on the JVM implementation, platform, and options. G1 became the
+default collector in Oracle/OpenJDK HotSpot server-class configurations
+starting with JDK 9. Always check the documentation for the exact JDK
+you are using.
+
+11. Minor, Major, and Full GC: Terminology
+
+Introductory explanations often use: - Minor GC: collection focused on
+the young generation. - Major GC: often used for collection of the old
+generation. - Full GC: collection involving the whole heap and often
+additional JVM memory-management work.
+
+These terms are used inconsistently in different tools and JVM
+discussions. When diagnosing performance, prefer the exact event names
+and details in the garbage-collection logs rather than assuming all
+teams use these terms identically.
+
+12. A Complete Example: When an Object Becomes Eligible
+
+    class Employee {
+        String name;
+
+        Employee(String name) {
+            this.name = name;
+        }
+    }
+
+    public class ReachabilityDemo {
+
+        static Employee createEmployee() {
+            Employee employee = new Employee("Arun");
+            return employee;
+        }
+
+        public static void main(String[] args) {
+            Employee first = createEmployee();
+
+            Employee second = first;
+
+            first = null;
+
+            // The Employee object is still reachable through second.
+            System.out.println(second.name);
+
+            second = null;
+
+            // If there are no other reachable references, the object is now
+            // eligible for garbage collection. Collection is not immediate.
+        }
+    }
+
+Key lesson: An object is not eligible for collection merely because one
+reference is set to null. It becomes eligible only when no relevant
+strong-reference path from a GC root can reach it.
+
+13. Common Memory Errors
+
+StackOverflowError - Usually caused by excessive recursion or deeply
+nested method calls. - Relates to a thread’s stack.
+
+OutOfMemoryError: Java heap space - The JVM cannot allocate an object in
+the Java heap. - Possible causes include an undersized heap, retaining
+objects unintentionally, or allocating too much data.
+
+OutOfMemoryError: Metaspace - The JVM cannot allocate more class
+metadata in Metaspace. - Possible causes include excessive class loading
+or class-loader leaks.
+
+14. Best Practices
+
+1.  Avoid keeping unnecessary objects in long-lived collections.
+
+2.  Remove listeners, callbacks, and registrations when they are no
+    longer needed, because they can keep objects reachable.
+
+3.  Use local variables and clear ownership/lifecycle rules for
+    long-lived objects.
+
+4.  Use try-with-resources to close files, sockets, and database
+    resources.
+
+5.  Do not rely on System.gc() to solve memory problems.
+
+6.  Avoid creating objects unnecessarily in performance-critical code,
+    but do not sacrifice clarity without evidence.
+
+7.  Use profiling tools and GC logs to investigate memory usage.
+
+8.  Remember that a memory leak in Java usually means objects are still
+    reachable but no longer useful; the garbage collector cannot reclaim
+    them.
+
+9.  Quick Revision
+
+STACK - Each thread has its own Java stack. - Method calls create stack
+frames. - Local variables and intermediate method data are associated
+with frames. - Frames are removed in LIFO order when methods return. -
+Excessive recursion can cause StackOverflowError.
+
+HEAP - Shared by threads in the JVM. - Stores objects and arrays. -
+Objects can outlive the method that created them. - Unreachable objects
+become eligible for garbage collection.
+
+REFERENCES - Strong references keep objects strongly reachable. - Weak
+references do not keep otherwise unreachable objects alive. - Soft
+references may be cleared under memory pressure. - Reference strength
+does not provide deterministic collection timing.
+
+GARBAGE COLLECTION - JVM-managed reclamation of unreachable objects. -
+Mark-and-sweep identifies reachable objects and reclaims unreachable
+ones. - Compaction moves survivors together to reduce fragmentation. -
+System.gc() is only a request, not a guarantee.
+
+TRADITIONAL GENERATIONAL MODEL - Young Generation: Eden, S0, S1. -
+Surviving objects may age and be promoted to Old Generation. - Exact
+behavior depends on the garbage collector.
+
+CLASS METADATA - PermGen was removed in Java 8. - Metaspace replaced it
+and uses native memory. - Metaspace primarily stores class metadata.
+
+COLLECTORS - Serial: single GC thread. - Parallel: multiple GC threads;
+throughput-oriented. - CMS: historical concurrent collector, removed in
+JDK 14. - G1: region-based collector designed to balance throughput and
+pause goals.
+
+16. Interview Questions
+
+Q1. What is the difference between stack and heap? Answer: Each thread
+has its own stack, which holds method frames and local execution data.
+The heap is shared and is used for objects and arrays.
+
+Q2. Does setting a reference to null delete an object? Answer: No. It
+removes one reference. The object becomes eligible for GC only if no
+other relevant strong-reference path can reach it.
+
+Q3. Can we force garbage collection? Answer: No. System.gc() can request
+collection, but the JVM is not required to perform it immediately or at
+all.
+
+Q4. What is a memory leak in Java? Answer: It is a situation where
+objects are no longer useful but remain reachable, so the garbage
+collector cannot reclaim them.
+
+Q5. What is the difference between StackOverflowError and
+OutOfMemoryError? Answer: StackOverflowError is caused by exhausting a
+thread’s stack. OutOfMemoryError indicates that the JVM cannot allocate
+required memory in the relevant memory area.
+
+Q6. What is the purpose of Eden and survivor spaces? Answer: In
+traditional generational collectors, new objects are commonly allocated
+in Eden. Objects that survive young collections are copied between
+survivor spaces and may eventually be promoted to the old generation.
+
+Q7. What replaced PermGen? Answer: Metaspace, introduced in Java 8,
+replaced PermGen in HotSpot.
+
+Q8. What is the difference between strong and weak references? Answer: A
+strong reference keeps an object strongly reachable. A weak reference
+does not prevent collection when the object has no other strong
+reachability path.
+
+Q9. What is compaction? Answer: Compaction moves surviving objects
+together to reduce memory fragmentation and create larger free regions.
+
+Q10. Is CMS used in current Java versions? Answer: CMS was deprecated in
+JDK 9 and removed in JDK 14. It is useful to understand historically,
+but should not be selected for a modern JDK.
+
+END OF NOTES
+
+These notes follow the topics and illustrative diagrams in the supplied
+12-page PDF. Where the handwritten notes use simplified or
+version-specific statements, clarifications have been added so the
+material is safer to use for current Java learning and interviews.
